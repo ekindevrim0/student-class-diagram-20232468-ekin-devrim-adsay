@@ -1,0 +1,104 @@
+@startuml student-class-diagram
+title Student Class Diagram
+
+set namespaceSeparator none
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam dpi 140
+skinparam defaultFontName Arial
+hide circle
+
+package "edu.university.studentmanagement" {
+  enum EnrollmentStatus {
+    ACTIVE
+    DROPPED
+    COMPLETED
+  }
+
+  class Student {
+    - studentId : String
+    - firstName : String
+    - lastName : String
+    - email : String
+    - major : String
+    + Student(studentId : String, firstName : String, lastName : String, email : String, major : String)
+    + getStudentId() : String
+    + getFirstName() : String
+    + getLastName() : String
+    + getFullName() : String
+    + getEmail() : String
+    + getMajor() : String
+    + toString() : String
+  }
+
+  class Course {
+    - courseCode : String
+    - courseName : String
+    - credits : int
+    - capacity : int
+    + Course(courseCode : String, courseName : String, credits : int, capacity : int)
+    + getCourseCode() : String
+    + getCourseName() : String
+    + getCredits() : int
+    + getCapacity() : int
+    + toString() : String
+  }
+
+  class Enrollment {
+    - enrollmentId : String
+    - student : Student
+    - course : Course
+    - enrollmentDate : LocalDate
+    - enrollmentStatus : EnrollmentStatus
+    + Enrollment(enrollmentId : String, student : Student, course : Course, enrollmentDate : LocalDate, enrollmentStatus : EnrollmentStatus)
+    + getEnrollmentId() : String
+    + getStudent() : Student
+    + getCourse() : Course
+    + getEnrollmentDate() : LocalDate
+    + getEnrollmentStatus() : EnrollmentStatus
+    + drop() : void
+    + complete() : void
+    + toString() : String
+  }
+
+  class StudentManagementService {
+    - students : Map~String, Student~
+    - courses : Map~String, Course~
+    - enrollments : Map~String, Enrollment~
+    - nextEnrollmentNumber : int
+    + registerStudent(studentId : String, firstName : String, lastName : String, email : String, major : String) : Student
+    + addCourse(courseCode : String, courseName : String, credits : int, capacity : int) : Course
+    + enrollStudent(studentId : String, courseCode : String, enrollmentDate : LocalDate) : Enrollment
+    + dropEnrollment(enrollmentId : String) : Enrollment
+    + listStudents() : List~Student~
+    + listCourses() : List~Course~
+    + listEnrollments() : List~Enrollment~
+  }
+
+  class Main {
+    + {static} main(args : String[]) : void
+  }
+
+  Student "0..*" -- "0..*" Course
+  (Student, Course) .. Enrollment
+
+  Enrollment --> EnrollmentStatus : enrollmentStatus
+
+  StudentManagementService "1" --> "0..*" Student : students
+  StudentManagementService "1" --> "0..*" Course : courses
+  StudentManagementService "1" --> "0..*" Enrollment : enrollments
+
+  Main ..> StudentManagementService
+}
+
+note bottom
+  Enrollment is the association class between Student and Course.
+  A student can enroll in many courses, and a course can include many students.
+  Each enrollment links exactly one student with exactly one course
+  and stores the enrollment date and status.
+  The student and course attributes are the two ends of that association.
+  StudentManagementService stores the three collections and applies the registration rules.
+end note
+
+@enduml
