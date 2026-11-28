@@ -103,7 +103,8 @@ student-class-diagram-20232468-ekin-devrim-adsay/
 ├── .gitignore
 ├── docs/
 │   ├── student-class-diagram.puml
-│   └── student-class-diagram.png
+│   ├── student-class-diagram.png
+│   └── student-test-cases.md
 └── src/
     ├── main/java/edu/university/studentmanagement/
     │   ├── Course.java
@@ -157,7 +158,9 @@ The demonstration registers three students, adds three courses, enrolls the stud
 mvn test
 ```
 
-The tests cover successful registration, course creation, and enrollment, duplicate students, duplicate courses, duplicate enrollments, course capacity, invalid student data, and invalid course data. They also cover dropping an enrollment and the basic validation inside `Student`, `Course`, and `Enrollment`.
+The tests cover successful registration, course creation, and enrollment, duplicate students, duplicate courses, duplicate enrollments, course capacity, invalid student data, and invalid course data. They also cover dropping an enrollment and the validation inside `Student`, `Course`, and `Enrollment`.
+
+The written test cases for the `Student` class are in [`docs/student-test-cases.md`](docs/student-test-cases.md). That document records the objective, input, expected result, actual result, and pass or fail status of each student test. `StudentTest` checks valid creation, student ID, names, email, major, null and empty values, trimming, lower-case email, `getFullName()`, `equals()`, and `hashCode()`.
 
 ## Example console output
 
