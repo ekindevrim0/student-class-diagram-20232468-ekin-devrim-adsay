@@ -19,6 +19,9 @@ import java.awt.RenderingHints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
@@ -80,8 +83,13 @@ public class StudentManagementGui extends JFrame {
     private final JLabel totalStudentsValue = new JLabel("—");
     private final JLabel connectionValue = new JLabel("Checking");
     private final JLabel emptyStateLabel = new JLabel("No students available.", SwingConstants.CENTER);
+    private final JLabel sectionLabel = new JLabel("Dashboard");
+    private final JLabel dashboardStatusLabel = new JLabel("Open a section to manage student records.");
+    private final JLabel selectedStudentLabel = new JLabel("No student selected.");
     private final CardLayout tableCards = new CardLayout();
     private final JPanel tableCardBody = new JPanel(tableCards);
+    private final CardLayout viewCards = new CardLayout();
+    private final JPanel viewPanel = new JPanel(viewCards);
 
     private final JButton addButton = new JButton("Add Student");
     private final JButton updateButton = new JButton("Update Student");
@@ -92,9 +100,16 @@ public class StudentManagementGui extends JFrame {
     private final JButton dashboardNav = new JButton("Dashboard");
     private final JButton studentsNav = new JButton("Students");
     private final JButton managementNav = new JButton("Student Management");
+    private final JButton dashboardStudentsButton = new JButton("Open Students");
+    private final JButton dashboardManagementButton = new JButton("Open Student Management");
+    private final JButton dashboardRefreshButton = new JButton("Refresh Dashboard");
+    private final JButton openStudentButton = new JButton("Open Student");
 
     private boolean busy;
     private int totalStudents;
+    private String currentView = GuiNavigation.DASHBOARD;
+    private String selectedStudentId;
+    private List<StudentResponse> allStudents = new ArrayList<>();
 
     public StudentManagementGui(StudentApiClient apiClient) {
         super("Student Management System");
@@ -108,7 +123,7 @@ public class StudentManagementGui extends JFrame {
             installLookAndFeel();
             StudentManagementGui window = new StudentManagementGui(new StudentApiClient(baseUrl));
             window.setVisible(true);
-            window.refreshStudents(false);
+            window.refreshDashboard(false);
         });
     }
 
@@ -127,7 +142,15 @@ public class StudentManagementGui extends JFrame {
         configureTable();
         studentTable.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {
-                fillFormFromSelection();
+                rememberSelection();
+            }
+        });
+        studentTable.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent event) {
+                if (event.getClickCount() == 2 && studentTable.getSelectedRow() >= 0) {
+                    showView(GuiNavigation.MANAGEMENT);
+                }
             }
         });
 
@@ -138,16 +161,14 @@ public class StudentManagementGui extends JFrame {
         searchButton.addActionListener(event -> searchStudents());
         clearButton.addActionListener(event -> clearForm());
         searchField.addActionListener(event -> searchStudents());
-        dashboardNav.addActionListener(event -> selectNav(dashboardNav));
-        studentsNav.addActionListener(event -> {
-            selectNav(studentsNav);
-            studentTable.requestFocusInWindow();
-        });
-        managementNav.addActionListener(event -> {
-            selectNav(managementNav);
-            firstNameField.requestFocusInWindow();
-        });
-        selectNav(studentsNav);
+        dashboardNav.addActionListener(event -> showView(GuiNavigation.DASHBOARD));
+        studentsNav.addActionListener(event -> showView(GuiNavigation.STUDENTS));
+        managementNav.addActionListener(event -> showView(GuiNavigation.MANAGEMENT));
+        dashboardStudentsButton.addActionListener(event -> showView(GuiNavigation.STUDENTS));
+        dashboardManagementButton.addActionListener(event -> showView(GuiNavigation.MANAGEMENT));
+        dashboardRefreshButton.addActionListener(event -> refreshDashboard(true));
+        openStudentButton.addActionListener(event -> openSelectedStudent());
+        showView(GuiNavigation.DASHBOARD);
         setConnectionState(ConnectionState.CHECKING);
     }
 
@@ -206,12 +227,72 @@ public class StudentManagementGui extends JFrame {
         main.setBorder(new EmptyBorder(12, 16, 12, 16));
         main.add(createHeader(), BorderLayout.NORTH);
 
-        JPanel content = new JPanel(new BorderLayout(16, 16));
-        content.setOpaque(false);
-        content.add(createSummaryRow(), BorderLayout.NORTH);
-        content.add(createWorkspace(), BorderLayout.CENTER);
-        main.add(content, BorderLayout.CENTER);
+        viewPanel.setOpaque(false);
+        viewPanel.add(createDashboardView(), GuiNavigation.DASHBOARD);
+        viewPanel.add(createStudentsView(), GuiNavigation.STUDENTS);
+        viewPanel.add(createManagementView(), GuiNavigation.MANAGEMENT);
+        main.add(viewPanel, BorderLayout.CENTER);
         return main;
+    }
+
+    private JPanel createDashboardView() {
+        JPanel dashboard = new JPanel(new BorderLayout(0, 16));
+        dashboard.setOpaque(false);
+        dashboard.add(createSummaryRow(), BorderLayout.NORTH);
+
+        JPanel overview = createCard();
+        overview.setLayout(new BorderLayout(0, 16));
+        JLabel heading = new JLabel("Overview");
+        heading.setFont(HEADING_FONT);
+        heading.setForeground(TEXT);
+
+        JLabel description = new JLabel("<html>Student totals and API status come from the live REST API.<br>"
+                + "Use the shortcuts below to open the student list or the management form.</html>");
+        description.setFont(BODY_FONT);
+        description.setForeground(MUTED);
+
+        dashboardStatusLabel.setFont(BODY_FONT);
+        dashboardStatusLabel.setForeground(TEXT);
+        selectedStudentLabel.setFont(BODY_FONT);
+        selectedStudentLabel.setForeground(MUTED);
+
+        JPanel details = new JPanel(new GridLayout(3, 1, 0, 8));
+        details.setOpaque(false);
+        details.add(description);
+        details.add(dashboardStatusLabel);
+        details.add(selectedStudentLabel);
+
+        JPanel shortcuts = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        shortcuts.setOpaque(false);
+        styleButton(dashboardStudentsButton, PRIMARY, Color.WHITE);
+        styleButton(dashboardManagementButton, PRIMARY_SOFT, PRIMARY);
+        styleButton(dashboardRefreshButton, new Color(0xF1F5F9), TEXT);
+        dashboardStudentsButton.setPreferredSize(new Dimension(160, 36));
+        dashboardManagementButton.setPreferredSize(new Dimension(220, 36));
+        dashboardRefreshButton.setPreferredSize(new Dimension(180, 36));
+        shortcuts.add(dashboardStudentsButton);
+        shortcuts.add(dashboardManagementButton);
+        shortcuts.add(dashboardRefreshButton);
+
+        overview.add(heading, BorderLayout.NORTH);
+        overview.add(details, BorderLayout.CENTER);
+        overview.add(shortcuts, BorderLayout.SOUTH);
+        dashboard.add(overview, BorderLayout.CENTER);
+        return dashboard;
+    }
+
+    private JPanel createStudentsView() {
+        JPanel students = new JPanel(new BorderLayout());
+        students.setOpaque(false);
+        students.add(createTableCard(), BorderLayout.CENTER);
+        return students;
+    }
+
+    private JPanel createManagementView() {
+        JPanel management = new JPanel(new BorderLayout());
+        management.setOpaque(false);
+        management.add(createFormCard(), BorderLayout.CENTER);
+        return management;
     }
 
     private JPanel createHeader() {
@@ -226,12 +307,11 @@ public class StudentManagementGui extends JFrame {
         JLabel subtitle = new JLabel("Manage and organize student records");
         subtitle.setFont(BODY_FONT);
         subtitle.setForeground(MUTED);
-        JLabel section = new JLabel("Student management");
-        section.setFont(SMALL_FONT.deriveFont(Font.BOLD));
-        section.setForeground(PRIMARY);
+        sectionLabel.setFont(SMALL_FONT.deriveFont(Font.BOLD));
+        sectionLabel.setForeground(PRIMARY);
         titles.add(title);
         titles.add(subtitle);
-        titles.add(section);
+        titles.add(sectionLabel);
 
         JPanel status = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 8));
         status.setOpaque(false);
@@ -274,26 +354,6 @@ public class StudentManagementGui extends JFrame {
         return card;
     }
 
-    private JPanel createWorkspace() {
-        JPanel workspace = new JPanel(new GridBagLayout());
-        workspace.setOpaque(false);
-        GridBagConstraints constraints = new GridBagConstraints();
-        constraints.gridy = 0;
-        constraints.fill = GridBagConstraints.BOTH;
-        constraints.weighty = 1;
-
-        constraints.gridx = 0;
-        constraints.weightx = 0.30;
-        constraints.insets = new Insets(0, 0, 0, 16);
-        workspace.add(createFormCard(), constraints);
-
-        constraints.gridx = 1;
-        constraints.weightx = 0.70;
-        constraints.insets = new Insets(0, 0, 0, 0);
-        workspace.add(createTableCard(), constraints);
-        return workspace;
-    }
-
     private JPanel createFormCard() {
         JPanel card = createCard();
         card.setLayout(new BorderLayout(0, 12));
@@ -334,10 +394,13 @@ public class StudentManagementGui extends JFrame {
         bottom.add(validationLabel, BorderLayout.NORTH);
         bottom.add(buttons, BorderLayout.CENTER);
 
-        JPanel formBody = new JPanel(new BorderLayout(0, 8));
+        JPanel formBody = new JPanel(new BorderLayout(0, 16));
         formBody.setOpaque(false);
         formBody.add(fields, BorderLayout.NORTH);
-        formBody.add(bottom, BorderLayout.CENTER);
+        JPanel buttonHolder = new JPanel(new BorderLayout());
+        buttonHolder.setOpaque(false);
+        buttonHolder.add(bottom, BorderLayout.NORTH);
+        formBody.add(buttonHolder, BorderLayout.CENTER);
         JScrollPane formScroll = new JScrollPane(formBody);
         formScroll.setBorder(null);
         formScroll.setOpaque(false);
@@ -382,9 +445,12 @@ public class StudentManagementGui extends JFrame {
         searchField.setToolTipText("Search by ID or name");
         styleButton(searchButton, PRIMARY_SOFT, PRIMARY);
         styleButton(refreshButton, PRIMARY, Color.WHITE);
+        styleButton(openStudentButton, PRIMARY_SOFT, PRIMARY);
+        openStudentButton.setPreferredSize(new Dimension(140, 36));
         actions.add(searchField);
         actions.add(searchButton);
         actions.add(refreshButton);
+        actions.add(openStudentButton);
         toolbar.add(heading, BorderLayout.WEST);
         toolbar.add(actions, BorderLayout.EAST);
 
@@ -485,6 +551,99 @@ public class StudentManagementGui extends JFrame {
         }
     }
 
+    private void showView(String view) {
+        if (!GuiNavigation.isKnownView(view)) {
+            return;
+        }
+        currentView = view;
+        viewCards.show(viewPanel, view);
+        sectionLabel.setText(GuiNavigation.sectionTitle(view));
+        if (GuiNavigation.DASHBOARD.equals(view)) {
+            selectNav(dashboardNav);
+            updateDashboardLabels();
+            refreshDashboard(false);
+        } else if (GuiNavigation.STUDENTS.equals(view)) {
+            selectNav(studentsNav);
+            if (searchField.getText().isBlank()) {
+                showStudents(allStudents);
+            }
+            restoreTableSelection();
+            studentTable.requestFocusInWindow();
+        } else {
+            selectNav(managementNav);
+            prepareManagementForm();
+            firstNameField.requestFocusInWindow();
+        }
+    }
+
+    private void openSelectedStudent() {
+        if (selectedStudentId == null) {
+            showValidation("Select a student in the table before opening Student Management.");
+            return;
+        }
+        showView(GuiNavigation.MANAGEMENT);
+    }
+
+    private void prepareManagementForm() {
+        if (selectedStudentId == null) {
+            clearFormFields();
+            studentIdField.setEditable(true);
+            return;
+        }
+        StudentResponse selected = findStudent(selectedStudentId);
+        if (selected != null) {
+            fillForm(selected);
+        }
+    }
+
+    private void rememberSelection() {
+        int selectedRow = studentTable.getSelectedRow();
+        if (selectedRow < 0) {
+            return;
+        }
+        StudentResponse student = tableModel.getStudentAt(selectedRow);
+        selectedStudentId = student.studentId();
+        fillForm(student);
+        updateDashboardLabels();
+        statusLabel.setText("Selected " + student.fullName() + ".");
+    }
+
+    private void restoreTableSelection() {
+        if (selectedStudentId == null) {
+            return;
+        }
+        int row = tableModel.indexOfStudentId(selectedStudentId);
+        if (row >= 0) {
+            studentTable.setRowSelectionInterval(row, row);
+        }
+    }
+
+    private StudentResponse findStudent(String studentId) {
+        for (StudentResponse student : allStudents) {
+            if (student.studentId().equals(studentId)) {
+                return student;
+            }
+        }
+        int row = tableModel.indexOfStudentId(studentId);
+        return row >= 0 ? tableModel.getStudentAt(row) : null;
+    }
+
+    private void updateDashboardLabels() {
+        if (totalStudentsValue.getText().equals("—")) {
+            dashboardStatusLabel.setText("Waiting for student data from the REST API.");
+        } else {
+            dashboardStatusLabel.setText(totalStudents + " student(s) loaded from the REST API.");
+        }
+        if (selectedStudentId == null) {
+            selectedStudentLabel.setText("No student selected.");
+            return;
+        }
+        StudentResponse selected = findStudent(selectedStudentId);
+        selectedStudentLabel.setText(selected == null
+                ? "Selected student ID: " + selectedStudentId
+                : "Selected student: " + selected.fullName() + " (" + selected.studentId() + ")");
+    }
+
     private void addStudent() {
         StudentRequest request = readForm(true);
         if (request == null) {
@@ -498,29 +657,32 @@ public class StudentManagementGui extends JFrame {
     }
 
     private void updateStudent() {
-        int selectedRow = studentTable.getSelectedRow();
-        if (selectedRow < 0) {
-            showValidation("Select a student in the table before updating.");
+        if (selectedStudentId == null) {
+            showValidation("Select a student before updating.");
             return;
         }
-        String selectedId = tableModel.getStudentAt(selectedRow).studentId();
+        String selectedId = selectedStudentId;
         StudentRequest request = readForm(false);
         if (request == null) {
             return;
         }
         runRequest("Updating student...", () -> apiClient.updateStudent(selectedId, request), updated -> {
+            selectedStudentId = updated.studentId();
             refreshAndSelect(updated.studentId());
             showInfo("Student information updated successfully.");
         });
     }
 
     private void deleteStudent() {
-        int selectedRow = studentTable.getSelectedRow();
-        if (selectedRow < 0) {
-            showValidation("Select a student in the table before deleting.");
+        if (selectedStudentId == null) {
+            showValidation("Select a student before deleting.");
             return;
         }
-        StudentResponse selected = tableModel.getStudentAt(selectedRow);
+        StudentResponse selected = findStudent(selectedStudentId);
+        if (selected == null) {
+            showValidation("Select a student before deleting.");
+            return;
+        }
         int choice = JOptionPane.showConfirmDialog(
                 this,
                 "Delete " + selected.fullName() + " (" + selected.studentId() + ")?",
@@ -543,12 +705,24 @@ public class StudentManagementGui extends JFrame {
     private void refreshStudents(boolean announce) {
         runRequest("Loading students...", apiClient::listStudents, students -> {
             searchField.setText("");
-            totalStudents = students.size();
-            totalStudentsValue.setText(String.valueOf(totalStudents));
-            setConnectionState(ConnectionState.CONNECTED);
+            rememberStudents(students);
             showStudents(students);
+            restoreTableSelection();
             if (announce) {
                 showInfo("Student list refreshed. " + students.size() + " student(s) loaded.");
+            }
+        });
+    }
+
+    private void refreshDashboard(boolean announce) {
+        runRequest("Loading dashboard...", apiClient::listStudents, students -> {
+            rememberStudents(students);
+            if (GuiNavigation.STUDENTS.equals(currentView) && searchField.getText().isBlank()) {
+                showStudents(students);
+                restoreTableSelection();
+            }
+            if (announce) {
+                showInfo("Dashboard refreshed. " + students.size() + " student(s) loaded.");
             }
         });
     }
@@ -556,33 +730,44 @@ public class StudentManagementGui extends JFrame {
     private void searchStudents() {
         String query = searchField.getText();
         runRequest("Searching students...", apiClient::listStudents, students -> {
-            totalStudents = students.size();
-            totalStudentsValue.setText(String.valueOf(totalStudents));
-            setConnectionState(ConnectionState.CONNECTED);
+            rememberStudents(students);
             List<StudentResponse> matches = StudentSearch.filter(students, query);
             showStudents(matches);
+            restoreTableSelection();
             statusLabel.setText(matches.size() + " matching student(s) for \"" + query.trim() + "\".");
         });
     }
 
+    private void rememberStudents(List<StudentResponse> students) {
+        allStudents = new ArrayList<>(students);
+        totalStudents = students.size();
+        totalStudentsValue.setText(String.valueOf(totalStudents));
+        setConnectionState(ConnectionState.CONNECTED);
+        if (selectedStudentId != null && findStudent(selectedStudentId) == null) {
+            selectedStudentId = null;
+        }
+        updateDashboardLabels();
+    }
+
     private void clearForm() {
+        selectedStudentId = null;
         studentTable.clearSelection();
+        clearFormFields();
+        studentIdField.setEditable(true);
+        validationLabel.setText(" ");
+        statusLabel.setText("Form cleared.");
+        updateDashboardLabels();
+    }
+
+    private void clearFormFields() {
         studentIdField.setText("");
         firstNameField.setText("");
         lastNameField.setText("");
         emailField.setText("");
         majorField.setText("");
-        studentIdField.setEditable(true);
-        validationLabel.setText(" ");
-        statusLabel.setText("Form cleared.");
     }
 
-    private void fillFormFromSelection() {
-        int selectedRow = studentTable.getSelectedRow();
-        if (selectedRow < 0) {
-            return;
-        }
-        StudentResponse student = tableModel.getStudentAt(selectedRow);
+    private void fillForm(StudentResponse student) {
         studentIdField.setText(student.studentId());
         firstNameField.setText(student.firstName());
         lastNameField.setText(student.lastName());
@@ -590,7 +775,6 @@ public class StudentManagementGui extends JFrame {
         majorField.setText(student.major());
         studentIdField.setEditable(false);
         validationLabel.setText(" ");
-        statusLabel.setText("Selected " + student.fullName() + ".");
     }
 
     private StudentRequest readForm(boolean includeStudentId) {
@@ -616,14 +800,11 @@ public class StudentManagementGui extends JFrame {
 
     private void refreshAndSelect(String studentId) {
         runRequest("Loading students...", apiClient::listStudents, students -> {
-            totalStudents = students.size();
-            totalStudentsValue.setText(String.valueOf(totalStudents));
-            setConnectionState(ConnectionState.CONNECTED);
+            rememberStudents(students);
             showStudents(students);
-            int row = tableModel.indexOfStudentId(studentId);
-            if (row >= 0) {
-                studentTable.setRowSelectionInterval(row, row);
-            }
+            selectedStudentId = studentId;
+            restoreTableSelection();
+            prepareManagementForm();
         });
     }
 
@@ -716,6 +897,8 @@ public class StudentManagementGui extends JFrame {
         refreshButton.setEnabled(!busy);
         searchButton.setEnabled(!busy);
         clearButton.setEnabled(!busy);
+        dashboardRefreshButton.setEnabled(!busy);
+        openStudentButton.setEnabled(!busy);
     }
 
     private void showValidation(String message) {

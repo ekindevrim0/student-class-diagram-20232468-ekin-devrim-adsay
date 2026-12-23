@@ -9,13 +9,14 @@ Student Class Implementation project for the Software Engineering course.
 
 ## Project description
 
-This repository contains my Student Class Implementation work for five assignments:
+This repository contains my Student Class Implementation work for six assignments:
 
 1. **Class diagram to code.** "Consider a student class diagram. Map the design to code using appropriate resources." The classes `Student`, `Course`, `Enrollment`, `EnrollmentStatus`, and `StudentManagementService` implement the PlantUML diagram in `docs/student-class-diagram.puml`.
 2. **Test cases for the student class.** "Define a test case for the student implementation class." `StudentTest` implements the test cases, and `docs/student-test-cases.md` documents them.
 3. **Simple API using HTTP methods.** "Developing a Simple API Using HTTP Methods for Student Class Implementation." A Spring Boot REST API manages students at `/api/students` with `GET`, `POST`, `PUT`, and `DELETE`.
 4. **Student management GUI.** "Build a simple GUI for the Student class Diagram." A Java Swing window manages students by calling that REST API.
 5. **Modernized GUI design.** The same Swing window was restyled as a university admin dashboard. It still talks only to the REST API.
+6. **Functional sidebar navigation.** Dashboard, Students, and Student Management open separate views in the same window.
 
 The project is a small student management system: students are registered, courses are added, and enrollments connect the two. The REST API creates students through the same `Student` class, so it applies the same validation rules as the rest of the project.
 
@@ -436,11 +437,13 @@ The final project adds a desktop window for the student class implementation. Th
 ### GUI features
 
 - Window title: Student Management System.
-- A dark sidebar with Dashboard, Students, and Student Management, plus the student name and ID.
+- A dark sidebar with Dashboard, Students, and Student Management, plus the student name and ID. Each button opens a different view in the same window.
 - A header with the title, subtitle, current section, and a live API connection indicator.
-- Summary cards for the total number of students and the API connection status.
+- **Dashboard** shows the live student count, API connection status, and shortcuts to the other views.
+- **Students** shows the student table, search field, Refresh, and Open Student.
+- **Student Management** shows the student form and the add, update, delete, and clear actions.
 - Form fields for the existing student attributes: student ID, first name, last name, email, and major.
-- A table of students with those fields. Selecting a row fills the form.
+- A table of students with those fields. Selecting a row keeps that student available when the view changes. Double-clicking a row opens Student Management.
 - **Add Student** checks that every field is filled, sends `POST /api/students`, shows the result, and reloads the table.
 - **Update Student** uses the selected student and sends `PUT /api/students/{id}`.
 - **Delete Student** asks for confirmation, then sends `DELETE /api/students/{id}`.
@@ -491,7 +494,7 @@ The GUI needs a desktop display. The automated tests do not open the window. The
 
 ### Screenshot
 
-The image below is the running redesigned GUI after it loaded students from the REST API.
+The image below is the running GUI on the Dashboard view after it loaded students from the REST API.
 
 ![Student Management System GUI](docs/gui-screenshot.png)
 
