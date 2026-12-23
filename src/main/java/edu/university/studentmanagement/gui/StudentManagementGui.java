@@ -11,8 +11,11 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
 import java.awt.GridBagConstraints;
+import java.awt.RenderingHints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
@@ -408,7 +411,7 @@ public class StudentManagementGui extends JFrame {
 
     private void configureTable() {
         studentTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        studentTable.setRowHeight(36);
+        studentTable.setRowHeight(40);
         studentTable.setFont(BODY_FONT);
         studentTable.setShowGrid(false);
         studentTable.setIntercellSpacing(new Dimension(0, 0));
@@ -433,11 +436,10 @@ public class StudentManagementGui extends JFrame {
     }
 
     private JPanel createCard() {
-        JPanel card = new JPanel();
+        JPanel card = new RoundedCard();
+        card.setOpaque(false);
         card.setBackground(CARD);
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(BORDER),
-                new EmptyBorder(16, 16, 16, 16)));
+        card.setBorder(new EmptyBorder(16, 16, 16, 16));
         return card;
     }
 
@@ -455,10 +457,13 @@ public class StudentManagementGui extends JFrame {
         button.setFont(BODY_FONT.deriveFont(Font.BOLD));
         button.setBackground(background);
         button.setForeground(foreground);
+        button.setOpaque(true);
+        button.setContentAreaFilled(true);
         button.setFocusPainted(false);
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        button.setPreferredSize(new Dimension(110, 34));
-        button.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+        button.setPreferredSize(new Dimension(120, 36));
+        button.putClientProperty("JButton.buttonType", "roundRect");
+        button.setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 14));
     }
 
     private void styleNavButton(JButton button) {
@@ -737,14 +742,31 @@ public class StudentManagementGui extends JFrame {
     private static void installLookAndFeel() {
         try {
             FlatLightLaf.setup();
-            UIManager.put("Button.arc", 10);
-            UIManager.put("Component.arc", 10);
-            UIManager.put("TextComponent.arc", 8);
+            UIManager.put("Button.arc", 12);
+            UIManager.put("Component.arc", 12);
+            UIManager.put("TextComponent.arc", 10);
             UIManager.put("ScrollBar.width", 12);
             UIManager.put("Table.showHorizontalLines", false);
             UIManager.put("Table.showVerticalLines", false);
+            UIManager.put("Table.selectionBackground", PRIMARY_SOFT);
+            UIManager.put("Table.selectionForeground", TEXT);
+            UIManager.put("TableHeader.background", ROW_ALT);
+            UIManager.put("TableHeader.foreground", MUTED);
         } catch (Exception ignored) {
             // The window still opens with the default look and feel if FlatLaf cannot start.
+        }
+    }
+
+    private static final class RoundedCard extends JPanel {
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            Graphics2D g2 = (Graphics2D) graphics.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(CARD);
+            g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 18, 18);
+            g2.setColor(BORDER);
+            g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 18, 18);
+            g2.dispose();
         }
     }
 
