@@ -18,6 +18,8 @@ BUILD SUCCESS
 
 The full suite count of 36 includes the existing course, enrollment, and service tests as well as these student tests.
 
+This document is the historical record of the 26 November 2026 test run. It is not the current complete project test count. The current Maven suite has 75 tests.
+
 ## TC-STU-01
 
 - **Test Case ID:** TC-STU-01

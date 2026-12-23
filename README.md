@@ -302,6 +302,7 @@ student-class-diagram-20232468-ekin-devrim-adsay/
     │   │       ├── StudentNotFoundException.java
     │   │       └── StudentService.java
     │   └── gui/
+    │       ├── GuiNavigation.java
     │       ├── StudentApiClient.java
     │       ├── StudentApiException.java
     │       ├── StudentFormValidator.java
@@ -319,6 +320,7 @@ student-class-diagram-20232468-ekin-devrim-adsay/
         │   └── service/
         │       └── StudentServiceTest.java
         └── gui/
+            ├── GuiNavigationTest.java
             ├── StudentApiClientTest.java
             └── StudentGuiLogicTest.java
 ```
@@ -405,7 +407,7 @@ To create a request by hand, choose the method and enter the URL, for example `h
 mvn clean test
 ```
 
-The suite has 73 tests in eight test classes:
+The suite has 75 tests in nine test classes:
 
 | Test class | Tests | What it covers |
 | --- | --- | --- |
@@ -417,10 +419,11 @@ The suite has 73 tests in eight test classes:
 | `StudentServiceTest` | 8 | The API service rules, tested without Spring |
 | `StudentApiClientTest` | 7 | GUI client requests, JSON handling, and 400, 404, 409, and connection errors |
 | `StudentGuiLogicTest` | 3 | Table model, search filtering, and required-field checks |
+| `GuiNavigationTest` | 2 | Sidebar view names, section titles, and rejection of unknown views |
 
 `StudentControllerTest` starts the Spring application with `@SpringBootTest` and sends requests through `MockMvc`. It tests the controller, service, repository, and error handling together without opening a network port.
 
-The written test cases for the `Student` class are in [`docs/student-test-cases.md`](docs/student-test-cases.md). That document records the objective, input, expected result, actual result, and pass or fail status of each student test. `StudentTest` checks valid creation, student ID, names, email, major, null and empty values, trimming, lower-case email, `getFullName()`, `equals()`, and `hashCode()`.
+The written test cases for the `Student` class are in [`docs/student-test-cases.md`](docs/student-test-cases.md). That document records the objective, input, expected result, actual result, and pass or fail status of each student test. `StudentTest` checks valid creation, student ID, names, email, major, null and empty values, trimming, lower-case email, `getFullName()`, `equals()`, and `hashCode()`. The 36-test total in that document belongs to the earlier November 2026 run. The current complete suite is 75 tests.
 
 ## FINAL PROJECT - STUDENT MANAGEMENT GUI
 
@@ -490,7 +493,7 @@ mvn clean test
 mvn package
 ```
 
-The GUI needs a desktop display. The automated tests do not open the window. They test the API client, the table model, searching, and required-field checks.
+The GUI needs a desktop display. The automated tests do not open the window. They test the API client, the table model, searching, required-field checks, and the sidebar view names.
 
 ### Screenshot
 
