@@ -9,11 +9,12 @@ Student Class Implementation project for the Software Engineering course.
 
 ## Project description
 
-This repository contains my Student Class Implementation work for three assignments:
+This repository contains my Student Class Implementation work for four assignments:
 
 1. **Class diagram to code.** "Consider a student class diagram. Map the design to code using appropriate resources." The classes `Student`, `Course`, `Enrollment`, `EnrollmentStatus`, and `StudentManagementService` implement the PlantUML diagram in `docs/student-class-diagram.puml`.
 2. **Test cases for the student class.** "Define a test case for the student implementation class." `StudentTest` implements the test cases, and `docs/student-test-cases.md` documents them.
 3. **Simple API using HTTP methods.** "Developing a Simple API Using HTTP Methods for Student Class Implementation." A Spring Boot REST API manages students at `/api/students` with `GET`, `POST`, `PUT`, and `DELETE`.
+4. **Student management GUI.** "Build a simple GUI for the Student class Diagram." A Java Swing window manages students by calling that REST API.
 
 The project is a small student management system: students are registered, courses are added, and enrollments connect the two. The REST API creates students through the same `Student` class, so it applies the same validation rules as the rest of the project.
 
@@ -24,7 +25,7 @@ The project is a small student management system: students are registered, cours
 - Keep registration, duplicate, and capacity rules in one service class.
 - Define and run test cases for the `Student` class.
 - Provide students through a REST API that uses standard HTTP methods, JSON, and status codes.
-- Show the result with a console program, a running API, and automated tests.
+- Show the result with a console program, a running API, a desktop GUI, and automated tests.
 
 ## Programming language
 
@@ -40,6 +41,8 @@ The implementation uses **Java 17**. Java is a natural fit for this assignment b
 - **JUnit 5 (Jupiter)** for the unit tests.
 - **Spring Boot Test with MockMvc** for the API tests.
 - **Postman** for sending requests to the running API by hand.
+- **Java Swing** for the desktop student management window.
+- **Java HttpClient** and **Jackson** for the GUI's calls to the REST API.
 - **PlantUML** for the class diagram source.
 - UML class-diagram notation, including association classes, multiplicities, and enumerations.
 
@@ -271,7 +274,8 @@ student-class-diagram-20232468-ekin-devrim-adsay/
 │   ├── student-class-diagram.puml
 │   ├── student-class-diagram.png
 │   ├── student-test-cases.md
-│   └── student-api.postman_collection.json
+│   ├── student-api.postman_collection.json
+│   └── gui-screenshot.png
 └── src/
     ├── main/java/edu/university/studentmanagement/
     │   ├── Course.java
@@ -280,30 +284,40 @@ student-class-diagram-20232468-ekin-devrim-adsay/
     │   ├── Main.java
     │   ├── Student.java
     │   ├── StudentManagementService.java
-    │   └── api/
-    │       ├── StudentApiApplication.java
-    │       ├── controller/
-    │       │   ├── ApiExceptionHandler.java
-    │       │   └── StudentController.java
-    │       ├── dto/
-    │       │   ├── StudentRequest.java
-    │       │   └── StudentResponse.java
-    │       ├── repository/
-    │       │   └── StudentRepository.java
-    │       └── service/
-    │           ├── DuplicateStudentException.java
-    │           ├── StudentNotFoundException.java
-    │           └── StudentService.java
+    │   ├── api/
+    │   │   ├── StudentApiApplication.java
+    │   │   ├── controller/
+    │   │   │   ├── ApiExceptionHandler.java
+    │   │   │   └── StudentController.java
+    │   │   ├── dto/
+    │   │   │   ├── StudentRequest.java
+    │   │   │   └── StudentResponse.java
+    │   │   ├── repository/
+    │   │   │   └── StudentRepository.java
+    │   │   └── service/
+    │   │       ├── DuplicateStudentException.java
+    │   │       ├── StudentNotFoundException.java
+    │   │       └── StudentService.java
+    │   └── gui/
+    │       ├── StudentApiClient.java
+    │       ├── StudentApiException.java
+    │       ├── StudentFormValidator.java
+    │       ├── StudentManagementGui.java
+    │       ├── StudentSearch.java
+    │       └── StudentTableModel.java
     └── test/java/edu/university/studentmanagement/
         ├── CourseTest.java
         ├── EnrollmentTest.java
         ├── StudentManagementServiceTest.java
         ├── StudentTest.java
-        └── api/
-            ├── controller/
-            │   └── StudentControllerTest.java
-            └── service/
-                └── StudentServiceTest.java
+        ├── api/
+        │   ├── controller/
+        │   │   └── StudentControllerTest.java
+        │   └── service/
+        │       └── StudentServiceTest.java
+        └── gui/
+            ├── StudentApiClientTest.java
+            └── StudentGuiLogicTest.java
 ```
 
 ## Installation
@@ -388,7 +402,7 @@ To create a request by hand, choose the method and enter the URL, for example `h
 mvn clean test
 ```
 
-The suite has 63 tests in six test classes:
+The suite has 73 tests in eight test classes:
 
 | Test class | Tests | What it covers |
 | --- | --- | --- |
@@ -398,10 +412,81 @@ The suite has 63 tests in six test classes:
 | `StudentManagementServiceTest` | 13 | Registration, duplicates, enrollment, capacity, and dropping in the console model |
 | `StudentControllerTest` | 19 | Every API endpoint, including invalid IDs, unknown students, invalid data, and malformed JSON |
 | `StudentServiceTest` | 8 | The API service rules, tested without Spring |
+| `StudentApiClientTest` | 7 | GUI client requests, JSON handling, and 400, 404, 409, and connection errors |
+| `StudentGuiLogicTest` | 3 | Table model, search filtering, and required-field checks |
 
 `StudentControllerTest` starts the Spring application with `@SpringBootTest` and sends requests through `MockMvc`. It tests the controller, service, repository, and error handling together without opening a network port.
 
 The written test cases for the `Student` class are in [`docs/student-test-cases.md`](docs/student-test-cases.md). That document records the objective, input, expected result, actual result, and pass or fail status of each student test. `StudentTest` checks valid creation, student ID, names, email, major, null and empty values, trimming, lower-case email, `getFullName()`, `equals()`, and `hashCode()`.
+
+## FINAL PROJECT - STUDENT MANAGEMENT GUI
+
+The final project adds a desktop window for the student class implementation. The window does not keep its own student list. Every add, update, delete, search, and refresh operation calls the existing REST API at `/api/students`.
+
+### GUI technologies
+
+- Java Swing for the window, form, table, and dialogs.
+- Java `HttpClient` for `GET`, `POST`, `PUT`, and `DELETE`.
+- Jackson, already provided by Spring Boot, for the JSON request and response bodies.
+- `SwingWorker` so HTTP calls run in the background and the window stays responsive.
+
+### GUI features
+
+- Window title: Student Management System.
+- Form fields for the existing student attributes: student ID, first name, last name, email, and major.
+- A table of students with those fields. Selecting a row fills the form.
+- **Add Student** checks that every field is filled, sends `POST /api/students`, shows the result, and reloads the table.
+- **Update Student** uses the selected student and sends `PUT /api/students/{id}`.
+- **Delete Student** asks for confirmation, then sends `DELETE /api/students/{id}`.
+- **Refresh Students** sends `GET /api/students` and reloads the table.
+- **Search Student** loads the current list and shows students whose ID or name matches the search text. Searching does not change any student.
+- **Clear Form** empties the fields and clears the table selection.
+
+Empty fields are rejected in the window. Invalid IDs, invalid email addresses, duplicate IDs, and missing students are rejected by the API. The window shows the API message for HTTP 400, 404, and 409. If the API is not running, the window shows a connection error and tells the user to start the API with `mvn spring-boot:run`.
+
+### How the GUI uses the REST API
+
+| GUI action | HTTP request |
+| --- | --- |
+| Refresh Students, and the list used by Search Student | `GET /api/students` |
+| Add Student | `POST /api/students` |
+| Update Student | `PUT /api/students/{id}` |
+| Delete Student | `DELETE /api/students/{id}` |
+
+The JSON fields are the same as the API: `studentId`, `firstName`, `lastName`, `email`, and `major`. The default API address is `http://localhost:8080`.
+
+### How to start the API and the GUI
+
+Open two terminals in the project directory.
+
+1. Start the REST API and leave it running:
+
+```bash
+mvn spring-boot:run
+```
+
+2. In the second terminal, start the GUI:
+
+```bash
+mvn -Pgui exec:java
+```
+
+`mvn -q exec:java` still starts the console demonstration. `java -jar target/student-management-system-1.0.0.jar` still starts the REST API.
+
+To build and test the whole project:
+
+```bash
+mvn clean test
+mvn package
+```
+
+The GUI needs a desktop display. The automated tests do not open the window. They test the API client, the table model, searching, and required-field checks.
+
+### Screenshot
+
+The image below is the running GUI after it loaded a student from the REST API.
+
+![Student Management System GUI](docs/gui-screenshot.png)
 
 ## Example console output
 

@@ -15,7 +15,7 @@
     <artifactId>student-management-system</artifactId>
     <version>1.0.0</version>
     <name>Student Management System</name>
-    <description>Student class implementation: class diagram mapping, unit tests, and a REST API.</description>
+    <description>Student class implementation: class diagram mapping, unit tests, REST API, and Swing GUI.</description>
 
     <properties>
         <java.version>17</java.version>
@@ -52,4 +52,22 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>gui</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <version>3.5.0</version>
+                        <configuration>
+                            <mainClass>edu.university.studentmanagement.gui.StudentManagementGui</mainClass>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
