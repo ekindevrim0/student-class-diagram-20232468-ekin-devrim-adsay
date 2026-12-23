@@ -9,12 +9,13 @@ Student Class Implementation project for the Software Engineering course.
 
 ## Project description
 
-This repository contains my Student Class Implementation work for four assignments:
+This repository contains my Student Class Implementation work for five assignments:
 
 1. **Class diagram to code.** "Consider a student class diagram. Map the design to code using appropriate resources." The classes `Student`, `Course`, `Enrollment`, `EnrollmentStatus`, and `StudentManagementService` implement the PlantUML diagram in `docs/student-class-diagram.puml`.
 2. **Test cases for the student class.** "Define a test case for the student implementation class." `StudentTest` implements the test cases, and `docs/student-test-cases.md` documents them.
 3. **Simple API using HTTP methods.** "Developing a Simple API Using HTTP Methods for Student Class Implementation." A Spring Boot REST API manages students at `/api/students` with `GET`, `POST`, `PUT`, and `DELETE`.
 4. **Student management GUI.** "Build a simple GUI for the Student class Diagram." A Java Swing window manages students by calling that REST API.
+5. **Modernized GUI design.** The same Swing window was restyled as a university admin dashboard. It still talks only to the REST API.
 
 The project is a small student management system: students are registered, courses are added, and enrollments connect the two. The REST API creates students through the same `Student` class, so it applies the same validation rules as the rest of the project.
 
@@ -42,6 +43,7 @@ The implementation uses **Java 17**. Java is a natural fit for this assignment b
 - **Spring Boot Test with MockMvc** for the API tests.
 - **Postman** for sending requests to the running API by hand.
 - **Java Swing** for the desktop student management window.
+- **FlatLaf 3.8** for the modern Swing look and feel.
 - **Java HttpClient** and **Jackson** for the GUI's calls to the REST API.
 - **PlantUML** for the class diagram source.
 - UML class-diagram notation, including association classes, multiplicities, and enumerations.
@@ -426,6 +428,7 @@ The final project adds a desktop window for the student class implementation. Th
 ### GUI technologies
 
 - Java Swing for the window, form, table, and dialogs.
+- FlatLaf 3.8 for the light dashboard look and feel.
 - Java `HttpClient` for `GET`, `POST`, `PUT`, and `DELETE`.
 - Jackson, already provided by Spring Boot, for the JSON request and response bodies.
 - `SwingWorker` so HTTP calls run in the background and the window stays responsive.
@@ -433,14 +436,18 @@ The final project adds a desktop window for the student class implementation. Th
 ### GUI features
 
 - Window title: Student Management System.
+- A dark sidebar with Dashboard, Students, and Student Management, plus the student name and ID.
+- A header with the title, subtitle, current section, and a live API connection indicator.
+- Summary cards for the total number of students and the API connection status.
 - Form fields for the existing student attributes: student ID, first name, last name, email, and major.
 - A table of students with those fields. Selecting a row fills the form.
 - **Add Student** checks that every field is filled, sends `POST /api/students`, shows the result, and reloads the table.
 - **Update Student** uses the selected student and sends `PUT /api/students/{id}`.
 - **Delete Student** asks for confirmation, then sends `DELETE /api/students/{id}`.
-- **Refresh Students** sends `GET /api/students` and reloads the table.
-- **Search Student** loads the current list and shows students whose ID or name matches the search text. Searching does not change any student.
+- **Refresh** sends `GET /api/students` and reloads the table.
+- **Search** loads the current list and shows students whose ID or name matches the search text. Searching does not change any student.
 - **Clear Form** empties the fields and clears the table selection.
+- An empty-state message when no students are available or no search matches are found.
 
 Empty fields are rejected in the window. Invalid IDs, invalid email addresses, duplicate IDs, and missing students are rejected by the API. The window shows the API message for HTTP 400, 404, and 409. If the API is not running, the window shows a connection error and tells the user to start the API with `mvn spring-boot:run`.
 
@@ -448,7 +455,7 @@ Empty fields are rejected in the window. Invalid IDs, invalid email addresses, d
 
 | GUI action | HTTP request |
 | --- | --- |
-| Refresh Students, and the list used by Search Student | `GET /api/students` |
+| Refresh, and the list used by Search | `GET /api/students` |
 | Add Student | `POST /api/students` |
 | Update Student | `PUT /api/students/{id}` |
 | Delete Student | `DELETE /api/students/{id}` |
@@ -484,7 +491,7 @@ The GUI needs a desktop display. The automated tests do not open the window. The
 
 ### Screenshot
 
-The image below is the running GUI after it loaded a student from the REST API.
+The image below is the running redesigned GUI after it loaded students from the REST API.
 
 ![Student Management System GUI](docs/gui-screenshot.png)
 
